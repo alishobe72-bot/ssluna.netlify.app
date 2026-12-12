@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>वीडियो एडिटर</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#0b0a08;color:#f6efdc;font-family:system-ui,sans-serif}
+.app{max-width:1200px;margin:0 auto;height:100vh;height:100dvh;min-height:520px;padding:14px 12px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;align-items:center}
+h1,h2{margin:0;font-size:20px;color:#e0b84c}
+button,.pick{font-family:inherit;border-radius:14px;border:1px solid #6b5620;background:#17140d;color:#e0b84c;min-height:48px;min-width:48px;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.gold{background:#e0b84c;color:#14100a;border:0;font-weight:600}
+.round{border-radius:24px}
+.box{border:1px solid #5a481c;border-radius:16px;background:#17140d;padding:10px}
+.mid{flex:1;min-height:0;display:flex;gap:8px}
+.screen{flex:1;min-width:0;background:#050403;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+.screen video,.screen img{max-width:100%;max-height:100%;min-height:0}
+.code{width:clamp(112px,26%,320px);overflow:auto;font-size:13px;overflow-wrap:anywhere}
+.code b{color:#e0b84c}
+.code p{background:#0b0a08;border-radius:8px;padding:8px;margin:8px 0 0}
+textarea,input[type=text]{width:100%;background:transparent;border:0;color:#f6efdc;font-family:inherit;font-size:16px}
+textarea{height:80px;resize:none}
+input[type=file]{display:none}
+.menu{width:210px}
+.menu .pick{justify-content:flex-start;padding:0 12px;border:0;font-size:16px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.page{position:fixed;inset:0;background:#0b0a08;padding:14px max(12px,calc((100% - 1200px)/2));overflow:auto;display:flex;flex-direction:column;gap:12px}
+.head{display:flex;justify-content:space-between;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.grid div{aspect-ratio:9/16;border:1px solid #5a481c;border-radius:14px;background:#17140d;display:flex;align-items:center;justify-content:center;color:#6b5620;font-size:28px}
+.set{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.set input{width:22px;height:22px;accent-color:#e0b84c}
+audio{width:100%}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="head"><h1>वीडियो एडिटर</h1><button class="gold" id="save" style="font-size:15px;padding:0 18px">सेव करें</button></div>
+
+  <div class="mid">
+    <div class="box screen" id="screen">आपका वीडियो यहाँ दिखेगा</div>
+    <div class="box code" id="code"><b>कोड</b></div>
+  </div>
+
+  <div class="box menu" id="menu" hidden>
+    <label class="pick"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>&nbsp; इमेज डालो<input type="file" accept="image/*" id="img"></label>
+    <label class="pick"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 11l7-4v10l-7-4"/></svg>&nbsp; वीडियो डालो<input type="file" accept="video/*" id="vid"></label>
+  </div>
+
+  <div class="box" id="gear" hidden>
+    <label class="set">वीडियो खड़ा (9:16)<input type="checkbox"></label>
+    <label class="set">साफ़ क्वालिटी (HD)<input type="checkbox"></label>
+    <label class="set">शक्ल न बदले<input type="checkbox" checked></label>
+  </div>
+
+  <div class="box">
+    <textarea id="text" aria-label="कोड लिखें" placeholder="लिखें या बोलें… कैसा वीडियो चाहिए?"></textarea>
+    <div class="row">
+      <button class="round" id="plus" aria-label="इमेज या वीडियो जोड़ें">＋</button>
+      <span style="flex:1"></span>
+      <button class="round" id="mic" aria-label="बोलें"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
+      <button class="round gold" id="go" aria-label="वीडियो बनाओ"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button id="songBtn" aria-label="गाना"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
+    <button id="madeBtn" aria-label="बने हुए वीडियो"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></button>
+    <button id="gearBtn" aria-label="सेटिंग"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg></button>
+  </div>
+</div>
+
+<div class="page" id="song" hidden>
+  <div class="head"><h2>♪ गाना</h2><button class="round" data-close aria-label="बंद करें">✕</button></div>
+  <div class="row">
+    <div class="box" style="flex:1"><input type="text" id="songName" aria-label="गाने का नाम" placeholder="गाने का नाम"></div>
+    <label class="pick" aria-label="फ़ोन से गाना डालें">＋<input type="file" accept="audio/*" id="aud"></label>
+  </div>
+  <audio id="player" controls hidden></audio>
+  <button class="gold" id="useSong" aria-label="गाना लगाएँ">✓</button>
+</div>
+
+<div class="page" id="made" hidden>
+  <div class="head"><span></span><button class="round" data-close aria-label="बंद करें">✕</button></div>
+  <div class="grid"><div>▶</div><div>▶</div><div>▶</div><div>▶</div><div>▶</div><div>▶</div></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const note = (t) => { $('screen').textContent = t; };
+function show(tag, file) {
+  const el = document.createElement(tag);
+  el.src = URL.createObjectURL(file);
+  if (tag === 'video') { el.controls = true; el.playsInline = true; }
+  else el.alt = 'आपकी इमेज';
+  $('screen').replaceChildren(el);
+  $('menu').hidden = true;
+}
+$('img').onchange = (e) => e.target.files[0] && show('img', e.target.files[0]);
+$('vid').onchange = (e) => e.target.files[0] && show('video', e.target.files[0]);
+$('plus').onclick = () => { $('menu').hidden = !$('menu').hidden; $('gear').hidden = true; };
+$('gearBtn').onclick = () => { $('gear').hidden = !$('gear').hidden; $('menu').hidden = true; };
+$('songBtn').onclick = () => { $('song').hidden = false; };
+$('madeBtn').onclick = () => { $('made').hidden = false; };
+document.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => { $('player').pause(); b.closest('.page').hidden = true; });
+$('aud').onchange = (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  $('player').src = URL.createObjectURL(f);
+  $('player').hidden = false;
+  $('songName').value = f.name;
+};
+$('useSong').onclick = () => {
+  $('player').pause();
+  $('song').hidden = true;
+  addCode('गाना: ' + ($('songName').value.trim() || 'कोई गाना नहीं'));
+};
+function addCode(t) {
+  const p = document.createElement('p');
+  p.textContent = t;
+  $('code').append(p);
+}
+$('go').onclick = () => {
+  const t = $('text').value.trim();
+  if (!t) return;
+  addCode(t);
+  $('text').value = '';
+};
+$('save').onclick = () => alert('यह नमूना है। असली वीडियो सेव करने का काम अभी जुड़ा नहीं है।');
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+$('mic').onclick = () => {
+  if (!Speech) return note('इस ब्राउज़र में बोलकर लिखना नहीं चलता');
+  const r = new Speech();
+  r.lang = 'hi-IN';
+  r.onstart = () => $('mic').classList.add('gold');
+  r.onend = () => $('mic').classList.remove('gold');
+  r.onresult = (e) => { $('text').value = e.results[0][0].transcript; };
+  r.onerror = () => note('आवाज़ नहीं सुन पाया। माइक की इजाज़त दें।');
+  r.start();
+};
+document.addEventListener('click', (e) => {
+  [['menu', 'plus'], ['gear', 'gearBtn']].forEach(([panel, btn]) => {
+    if (!$(panel).contains(e.target) && !$(btn).contains(e.target)) $(panel).hidden = true;
+  });
+});
+</script>
+</body>
+                                                                                                                                                                                                                                                                    </html>
