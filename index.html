@@ -146,6 +146,53 @@ document.addEventListener('click', (e) => {
     if (!$(panel).contains(e.target) && !$(btn).contains(e.target)) $(panel).hidden = true;
   });
 });
-</script>
-</body>
+</script> 
+ <script>
+async function smallImage(file) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = bmp.width * k;
+  c.height = bmp.height * k;
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+async function callApi(data) {
+  const res = await fetch('/.netlify/functions/video', { method: 'POST', body: JSON.stringify(data) });
+  const out = await res.json();
+  if (!res.ok) throw new Error(out.error);
+  return out;
+}
+$('go').onclick = async () => {
+  const file = $('img').files[0];
+  const text = $('text').value.trim();
+  if (!file || !text) return alert('पहले फ़ोटो डालें और लिखें कि क्या चाहिए');
+  const password = prompt('पासवर्ड लिखें');
+  if (!password) return;
+  $('go').disabled = true;
+  addCode(text);
+  note('वीडियो बन रहा है, कुछ मिनट रुकें…');
+  try {
+    const job = await callApi({ password, prompt: text + '. Keep the face and body unchanged.', image: await smallImage(file) });
+    for (let i = 0; i < 120; i++) {
+      await new Promise((r) => setTimeout(r, 5000));
+      const s = await callApi({ password, ...job });
+      if (s.status === 'COMPLETED') {
+        if (!s.video) throw new Error('वीडियो नहीं बना');
+        const v = document.createElement('video');
+        v.src = s.video;
+        v.controls = true;
+        v.playsInline = true;
+        $('screen').replaceChildren(v);
+        return;
+      }
+    }
+    note('बहुत देर हो गई, बाद में कोशिश करें');
+  } catch (e) {
+    note('दिक्कत: ' + e.message);
+  } finally {
+    $('go').disabled = false;
+  }
+};
+</script> 
                                                                                                                                                                                                                                                                     </html>
